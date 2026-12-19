@@ -1,0 +1,79 @@
+@model TalepYonetim.Models.ViewModels.TalepOlusturViewModel
+@{
+    ViewData["Title"] = "Yeni Talep";
+}
+
+<h2>Yeni Talep</h2>
+
+<!-- onsubmit: form gönderilmeden önce JavaScript ile kontrol. false dönerse form gitmez. -->
+<form asp-action="Olustur" method="post" class="col-md-8" onsubmit="return formKontrol()">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+    <div id="jsHata" class="alert alert-danger" style="display:none"></div>
+
+    <div class="mb-3">
+        <label asp-for="Baslik" class="form-label"></label>
+        <input asp-for="Baslik" class="form-control" id="baslik" maxlength="200" />
+        <span asp-validation-for="Baslik" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Aciklama" class="form-label"></label>
+        <textarea asp-for="Aciklama" class="form-control" id="aciklama" rows="5"></textarea>
+        <small id="karakterSayaci" class="text-muted">0 karakter</small>
+        <br /><span asp-validation-for="Aciklama" class="text-danger"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="KategoriId" class="form-label"></label>
+            <select asp-for="KategoriId" asp-items="ViewBag.Kategoriler" class="form-select" id="kategori">
+                <option value="">Seçiniz</option>
+            </select>
+            <span asp-validation-for="KategoriId" class="text-danger"></span>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label asp-for="Oncelik" class="form-label"></label>
+            <select asp-for="Oncelik" class="form-select">
+                <option>Düşük</option>
+                <option>Orta</option>
+                <option>Yüksek</option>
+            </select>
+            <span asp-validation-for="Oncelik" class="text-danger"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-success">Talep Oluştur</button>
+    <a asp-action="Index" class="btn btn-secondary">Geri</a>
+</form>
+
+@section Scripts {
+    <script>
+        const aciklama = document.getElementById("aciklama");
+        const sayac = document.getElementById("karakterSayaci");
+
+        // Açıklama yazılırken karakter sayısını göster
+        aciklama.addEventListener("input", function () {
+            sayac.innerHTML = aciklama.value.length + " karakter";
+        });
+
+        // Form gönderilmeden önceki kontrol (istemci tarafı doğrulama)
+        function formKontrol() {
+            const hatalar = [];
+            if (document.getElementById("baslik").value.trim().length < 5)
+                hatalar.push("Başlık en az 5 karakter olmalıdır.");
+            if (aciklama.value.trim().length < 10)
+                hatalar.push("Açıklama en az 10 karakter olmalıdır.");
+            if (document.getElementById("kategori").value === "")
+                hatalar.push("Kategori seçiniz.");
+
+            const kutu = document.getElementById("jsHata");
+            if (hatalar.length > 0) {
+                kutu.innerHTML = hatalar.join("<br>");
+                kutu.style.display = "block";
+                return false;   // form gönderilmez
+            }
+            return true;        // form gönderilir
+        }
+    </script>
+}

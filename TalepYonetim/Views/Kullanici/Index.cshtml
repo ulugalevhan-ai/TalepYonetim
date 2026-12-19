@@ -1,0 +1,86 @@
+@model List<TalepYonetim.Models.Kullanicilar>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    var roller = (List<TalepYonetim.Models.Roller>)ViewBag.Roller;
+    var benimId = (int)ViewBag.AktifKullaniciId;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Kullanıcılar</h2>
+    <a asp-action="Ekle" class="btn btn-success">+ Yeni Kullanıcı</a>
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+<div id="ajaxMesaj"></div>
+@Html.AntiForgeryToken()
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Ad Soyad</th>
+            <th>E-posta</th>
+            <th>Rol</th>
+            <th>Durum</th>
+            <th>Kayıt Tarihi</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var k in Model)
+        {
+            var benMiyim = k.KullaniciId == benimId;
+            <tr>
+                <td>@k.AdSoyad @if (benMiyim) { <span class="badge bg-secondary">sen</span> }</td>
+                <td>@k.Email</td>
+                <td>
+                    <select class="form-select form-select-sm rol-sec" data-id="@k.KullaniciId" disabled="@benMiyim">
+                        @foreach (var r in roller)
+                        {
+                            <option value="@r.RolId" selected="@(r.RolId == k.RolId)">@r.RolAdi</option>
+                        }
+                    </select>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-sm aktif-btn @(k.AktifMi ? "btn-success" : "btn-outline-secondary")"
+                            data-id="@k.KullaniciId" disabled="@benMiyim">
+                        @(k.AktifMi ? "Aktif" : "Pasif")
+                    </button>
+                </td>
+                <td>@k.KayitTarihi.ToString("dd.MM.yyyy")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        const token = $("input[name='__RequestVerificationToken']").val();
+
+        function mesajGoster(metin, basarili) {
+            $("#ajaxMesaj").html('<div class="alert ' + (basarili ? "alert-success" : "alert-danger") + '"></div>');
+            $("#ajaxMesaj .alert").text(metin);
+        }
+
+        // Rol açılır listesi değişince AJAX ile kaydet
+        $(".rol-sec").change(function () {
+            $.post("/Kullanici/RolDegistir",
+                { id: $(this).data("id"), rolId: $(this).val(), __RequestVerificationToken: token },
+                function (sonuc) { mesajGoster(sonuc.mesaj, sonuc.basarili); });
+        });
+
+        // Aktif / Pasif butonuna basınca AJAX ile değiştir, butonun görünümünü güncelle
+        $(".aktif-btn").click(function () {
+            const buton = $(this);
+            $.post("/Kullanici/AktiflikDegistir",
+                { id: buton.data("id"), __RequestVerificationToken: token },
+                function (sonuc) {
+                    if (!sonuc.basarili) { mesajGoster(sonuc.mesaj, false); return; }
+                    buton.text(sonuc.aktifMi ? "Aktif" : "Pasif")
+                         .toggleClass("btn-success", sonuc.aktifMi)
+                         .toggleClass("btn-outline-secondary", !sonuc.aktifMi);
+                });
+        });
+    </script>
+}

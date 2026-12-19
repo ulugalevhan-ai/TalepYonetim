@@ -1,0 +1,40 @@
+@model TalepYonetim.Models.ViewModels.KullaniciEkleViewModel
+@{
+    ViewData["Title"] = "Yeni Kullanıcı";
+}
+
+<h2>Yeni Kullanıcı</h2>
+
+<form asp-action="Ekle" method="post" class="col-md-6">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+    <div class="mb-3">
+        <label asp-for="AdSoyad" class="form-label"></label>
+        <input asp-for="AdSoyad" class="form-control" />
+        <span asp-validation-for="AdSoyad" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Sifre" class="form-label"></label>
+        <input asp-for="Sifre" class="form-control" />
+        <span asp-validation-for="Sifre" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="RolId" class="form-label"></label>
+        <select asp-for="RolId" asp-items="ViewBag.Roller" class="form-select">
+            <option value="">Seçiniz</option>
+        </select>
+        <span asp-validation-for="RolId" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-success">Kaydet</button>
+    <a asp-action="Index" class="btn btn-secondary">Geri</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

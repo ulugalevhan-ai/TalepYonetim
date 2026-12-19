@@ -1,0 +1,80 @@
+@model List<TalepYonetim.Models.Talepler>
+@{
+    ViewData["Title"] = "Talepler";
+    var baslik = User.IsInRole("Yonetici") ? "Tüm Talepler"
+               : User.IsInRole("DestekUzmani") ? "Bana Atanan Talepler"
+               : "Taleplerim";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>@baslik</h2>
+    @if (User.IsInRole("TalepSahibi"))
+    {
+        <a asp-action="Olustur" class="btn btn-success">+ Yeni Talep</a>
+    }
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+
+<input type="text" id="arama" class="form-control mb-3" placeholder="Başlık, kategori veya kişi ara..." />
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Gösterilecek talep yok.</p>
+}
+else
+{
+    <table class="table table-hover align-middle" id="talepTablosu">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Başlık</th>
+                <th>Kategori</th>
+                <th>Öncelik</th>
+                <th>Durum</th>
+                <th>Oluşturan</th>
+                <th>Atanan Uzman</th>
+                <th>Tarih</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in Model)
+            {
+                <tr>
+                    <td>@t.TalepId</td>
+                    <td>@t.Baslik</td>
+                    <td>@t.Kategori.KategoriAdi</td>
+                    <td><partial name="_DurumRozeti" model="t.Oncelik" /></td>
+                    <td><partial name="_DurumRozeti" model="t.Durum" /></td>
+                    <td>@t.Olusturan.AdSoyad</td>
+                    <td>@(t.AtananUzman?.AdSoyad ?? "-")</td>
+                    <td>@t.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td><a asp-action="Detay" asp-route-id="@t.TalepId" class="btn btn-sm btn-outline-primary">Detay</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p id="sonucYok" class="text-muted" style="display:none">Aramaya uyan talep yok.</p>
+}
+
+@section Scripts {
+    <script>
+        // jQuery canlı arama: her tuşta tablo satırlarını süzer, sunucuya istek gitmez
+        $("#arama").on("keyup", function () {
+            const aranan = $(this).val().toLocaleLowerCase("tr");
+            let gorunen = 0;
+
+            $("#talepTablosu tbody tr").each(function () {
+                const uygun = $(this).text().toLocaleLowerCase("tr").indexOf(aranan) > -1;
+                $(this).toggle(uygun);
+                if (uygun) gorunen++;
+            });
+
+            $("#sonucYok").toggle(gorunen === 0);
+        });
+    </script>
+}

@@ -1,0 +1,68 @@
+@model TalepYonetim.Models.ViewModels.TalepOlusturViewModel
+@{
+    ViewData["Title"] = "Talep Düzenle";
+    var talepId = (int)ViewBag.TalepId;
+}
+
+<h2>Talep Düzenle #@talepId</h2>
+
+<form asp-action="Duzenle" asp-route-id="@talepId" method="post" class="col-md-8" onsubmit="return formKontrol()">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+    <div id="jsHata" class="alert alert-danger" style="display:none"></div>
+
+    <div class="mb-3">
+        <label asp-for="Baslik" class="form-label"></label>
+        <input asp-for="Baslik" class="form-control" id="baslik" maxlength="200" />
+        <span asp-validation-for="Baslik" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Aciklama" class="form-label"></label>
+        <textarea asp-for="Aciklama" class="form-control" id="aciklama" rows="5"></textarea>
+        <span asp-validation-for="Aciklama" class="text-danger"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="KategoriId" class="form-label"></label>
+            <select asp-for="KategoriId" asp-items="ViewBag.Kategoriler" class="form-select" id="kategori">
+                <option value="">Seçiniz</option>
+            </select>
+            <span asp-validation-for="KategoriId" class="text-danger"></span>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Oncelik" class="form-label"></label>
+            <select asp-for="Oncelik" class="form-select">
+                <option value="Düşük">Düşük</option>
+                <option value="Orta">Orta</option>
+                <option value="Yüksek">Yüksek</option>
+            </select>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="Detay" asp-route-id="@talepId" class="btn btn-secondary">Vazgeç</a>
+</form>
+
+@section Scripts {
+    <script>
+        // Oluşturma formundaki kontrolün aynısı
+        function formKontrol() {
+            const hatalar = [];
+            if (document.getElementById("baslik").value.trim().length < 5)
+                hatalar.push("Başlık en az 5 karakter olmalıdır.");
+            if (document.getElementById("aciklama").value.trim().length < 10)
+                hatalar.push("Açıklama en az 10 karakter olmalıdır.");
+            if (document.getElementById("kategori").value === "")
+                hatalar.push("Kategori seçiniz.");
+
+            const kutu = document.getElementById("jsHata");
+            if (hatalar.length > 0) {
+                kutu.innerHTML = hatalar.join("<br>");
+                kutu.style.display = "block";
+                return false;
+            }
+            return true;
+        }
+    </script>
+}

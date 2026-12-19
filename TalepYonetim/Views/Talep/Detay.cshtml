@@ -1,0 +1,220 @@
+@model TalepYonetim.Models.Talepler
+@{
+    ViewData["Title"] = "Talep #" + Model.TalepId;
+    var durumlar = (string[])ViewBag.Durumlar;
+}
+
+<a asp-action="Index" class="btn btn-link px-0 mb-2">&larr; Taleplere dön</a>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+@if (TempData["Hata"] != null)
+{
+    <div class="alert alert-danger">@TempData["Hata"]</div>
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <h3 class="card-title">#@Model.TalepId @Model.Baslik</h3>
+                    @if (User.IsInRole("TalepSahibi") && Model.Durum == "Açık")
+                    {
+                        <div class="text-nowrap">
+                            <a asp-action="Duzenle" asp-route-id="@Model.TalepId" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#silModal">Sil</button>
+                        </div>
+                    }
+                </div>
+                <p class="mb-2">
+                    <partial name="_DurumRozeti" model="Model.Durum" />
+                    <partial name="_DurumRozeti" model="Model.Oncelik" />
+                    <span class="badge bg-light text-dark border">@Model.Kategori.KategoriAdi</span>
+                </p>
+                <p style="white-space: pre-line">@Model.Aciklama</p>
+                <hr />
+                <small class="text-muted">
+                    Oluşturan: @Model.Olusturan.AdSoyad, @Model.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")<br />
+                    Atanan uzman: @(Model.AtananUzman?.AdSoyad ?? "Henüz atanmadı")
+                    @if (Model.GuncellemeTarihi != null)
+                    {
+                        <br /><text>Son güncelleme: @Model.GuncellemeTarihi.Value.ToString("dd.MM.yyyy HH:mm")</text>
+                    }
+                </small>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">Yorumlar (<span id="yorumSayisi">@Model.Yorumlar.Count</span>)</div>
+            <ul class="list-group list-group-flush" id="yorumListesi">
+                @foreach (var y in Model.Yorumlar.OrderBy(y => y.OlusturmaTarihi))
+                {
+                    <li class="list-group-item">
+                        <strong>@y.Kullanici.AdSoyad</strong>
+                        <small class="text-muted">@y.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</small>
+                        <div>@y.Metin</div>
+                    </li>
+                }
+                @if (Model.Yorumlar.Count == 0)
+                {
+                    <li class="list-group-item text-muted" id="yorumYok">Henüz yorum yok.</li>
+                }
+            </ul>
+            <div class="card-body border-top">
+                @Html.AntiForgeryToken()
+                <textarea id="yorumMetni" class="form-control mb-2" rows="3" maxlength="1000" placeholder="Yorum yazın..."></textarea>
+                <div id="yorumHata" class="text-danger small mb-2"></div>
+                <button type="button" id="yorumGonder" class="btn btn-primary btn-sm">Yorum Ekle</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        @if (durumlar.Length > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-header">Durum Değiştir</div>
+                <div class="card-body">
+                    @if (User.IsInRole("TalepSahibi") && Model.Durum == "Kullanıcı Testinde")
+                    {
+                        <p class="small text-muted">Uzman çözümü teste gönderdi. Sorun çözüldüyse <strong>Tamamlandı</strong>, devam ediyorsa <strong>İşlemde</strong> seçin.</p>
+                    }
+                    @if (User.IsInRole("TalepSahibi") && Model.Durum == "Bilgi Bekleniyor")
+                    {
+                        <p class="small text-muted">Uzman sizden bilgi bekliyor. Bilgiyi yorum olarak yazıp <strong>İşlemde</strong> seçin.</p>
+                    }
+                    <form asp-action="DurumGuncelle" method="post">
+                        <input type="hidden" name="id" value="@Model.TalepId" />
+                        <select name="yeniDurum" class="form-select mb-2" required>
+                            <option value="">Yeni durum seçin</option>
+                            @foreach (var d in durumlar)
+                            {
+                                <option value="@d">@d</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-primary w-100">Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        @if (User.IsInRole("Yonetici"))
+        {
+            <div class="card mb-3">
+                <div class="card-header">Uzmana Ata</div>
+                <div class="card-body">
+                    <form asp-action="Ata" method="post">
+                        <input type="hidden" name="id" value="@Model.TalepId" />
+                        <select name="uzmanId" asp-items="ViewBag.Uzmanlar" class="form-select mb-2">
+                            <option value="">Uzman seçiniz</option>
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary w-100">Ata</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <div class="card mb-3">
+            <div class="card-header">Durum Geçmişi</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var g in Model.TalepGecmisi.OrderBy(g => g.Tarih))
+                {
+                    <li class="list-group-item small">
+                        @(g.EskiDurum ?? "Oluşturuldu") &rarr; <strong>@g.YeniDurum</strong><br />
+                        <span class="text-muted">@g.Degistiren.AdSoyad, @g.Tarih.ToString("dd.MM.yyyy HH:mm")</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Talep silme onayı (Bootstrap modal) -->
+<div class="modal fade" id="silModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Silme Onayı</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                Bu talebi ve tüm yorumlarını silmek istediğinize emin misiniz?
+                <div id="silHata" class="text-danger small mt-2"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="button" class="btn btn-danger" id="silOnay" data-id="@Model.TalepId">Sil</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Yorum ekleme: AJAX ile gönder, sayfa yenilenmeden listeye ekle
+        $("#yorumGonder").click(function () {
+            const metin = $("#yorumMetni").val().trim();
+            if (metin === "") {
+                $("#yorumHata").text("Yorum boş olamaz.");
+                return;
+            }
+
+            $.ajax({
+                url: "/Yorum/Ekle",
+                type: "POST",
+                data: {
+                    talepId: @Model.TalepId,
+                    metin: metin,
+                    __RequestVerificationToken: $("input[name='__RequestVerificationToken']").val()
+                },
+                success: function (sonuc) {
+                    if (!sonuc.basarili) {
+                        $("#yorumHata").text(sonuc.mesaj);
+                        return;
+                    }
+
+                    // Yeni <li> öğesini oluştur. .text() kullanıyoruz ki yorumdaki HTML çalışmasın (XSS önlemi).
+                    const li = $('<li class="list-group-item"></li>');
+                    li.append($("<strong></strong>").text(sonuc.adSoyad));
+                    li.append(" ");
+                    li.append($('<small class="text-muted"></small>').text(sonuc.tarih));
+                    li.append($("<div></div>").text(sonuc.metin));
+
+                    $("#yorumYok").remove();
+                    $("#yorumListesi").append(li);
+                    $("#yorumSayisi").text(Number($("#yorumSayisi").text()) + 1);   // başlıktaki sayacı artır
+                    $("#yorumMetni").val("");
+                    $("#yorumHata").text("");
+                },
+                error: function () {
+                    $("#yorumHata").text("Sunucuya ulaşılamadı.");
+                }
+            });
+        });
+
+        // Talep silme: AJAX ile gönder, başarılıysa listeye dön
+        $("#silOnay").click(function () {
+            $.ajax({
+                url: "/Talep/Sil",
+                type: "POST",
+                data: {
+                    id: $(this).data("id"),
+                    __RequestVerificationToken: $("input[name='__RequestVerificationToken']").val()
+                },
+                success: function (sonuc) {
+                    if (sonuc.basarili) {
+                        window.location.href = "/Talep";
+                    } else {
+                        $("#silHata").text(sonuc.mesaj);
+                    }
+                },
+                error: function () {
+                    $("#silHata").text("Sunucuya ulaşılamadı.");
+                }
+            });
+        });
+    </script>
+}

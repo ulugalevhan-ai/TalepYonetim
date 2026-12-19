@@ -1,0 +1,16 @@
+@model TalepYonetim.Models.Kategoriler
+@{
+    ViewData["Title"] = "Kategori Düzenle";
+}
+
+<h2>Kategori Düzenle</h2>
+
+<form asp-action="Duzenle" asp-route-id="@Model.KategoriId" method="post" class="col-md-6">
+    <div class="mb-3">
+        <label for="kategoriAdi" class="form-label">Kategori Adı</label>
+        <input type="text" id="kategoriAdi" name="kategoriAdi" class="form-control" value="@Model.KategoriAdi" maxlength="50" />
+        @Html.ValidationMessage("kategoriAdi", null, new { @class = "text-danger" })
+    </div>
+    <button type="submit" class="btn btn-primary">Güncelle</button>
+    <a asp-action="Index" class="btn btn-secondary">Geri</a>
+</form>

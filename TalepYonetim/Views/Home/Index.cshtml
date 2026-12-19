@@ -1,0 +1,72 @@
+@using System.Security.Claims
+@model List<TalepYonetim.Models.Talepler>
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var rol = User.FindFirstValue(ClaimTypes.Role);
+    var rolAdi = rol switch
+    {
+        "Yonetici" => "Yönetici",
+        "DestekUzmani" => "Destek Uzmanı",
+        "TalepSahibi" => "Talep Sahibi",
+        _ => rol
+    };
+    var sayilar = (Dictionary<string, int>)ViewBag.DurumSayilari;
+    var durumlar = TalepYonetim.Controllers.TalepController.Durumlar;
+}
+
+<div class="mb-4">
+    <h2>Hoş geldin, @User.Identity?.Name</h2>
+    <p class="text-muted mb-0">Rolün: <span class="badge bg-primary">@rolAdi</span></p>
+</div>
+
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+    <div class="col">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <div class="fs-3 fw-bold">@ViewBag.Toplam</div>
+                <div class="small text-muted">Toplam</div>
+            </div>
+        </div>
+    </div>
+    @foreach (var d in durumlar)
+    {
+        <div class="col">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <div class="fs-3 fw-bold">@sayilar.GetValueOrDefault(d)</div>
+                    <div class="small"><partial name="_DurumRozeti" model="d" /></div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (User.IsInRole("Yonetici"))
+{
+    <div class="alert alert-warning">
+        Atanmamış talep: <strong>@ViewBag.AtanmamisSayi</strong>, toplam kullanıcı: <strong>@ViewBag.KullaniciSayisi</strong>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between">
+        <span>Son Talepler</span>
+        <a asp-controller="Talep" asp-action="Index">Tümünü gör</a>
+    </div>
+    <ul class="list-group list-group-flush">
+        @foreach (var t in Model)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <a asp-controller="Talep" asp-action="Detay" asp-route-id="@t.TalepId">#@t.TalepId @t.Baslik</a>
+                <span>
+                    <span class="badge bg-light text-dark border">@t.Kategori.KategoriAdi</span>
+                    <partial name="_DurumRozeti" model="t.Durum" />
+                </span>
+            </li>
+        }
+        @if (Model.Count == 0)
+        {
+            <li class="list-group-item text-muted">Henüz talep yok.</li>
+        }
+    </ul>
+</div>

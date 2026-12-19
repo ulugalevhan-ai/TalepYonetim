@@ -1,0 +1,19 @@
+@model string
+@{
+    // Durum ve öncelik değerlerine göre Bootstrap rozet rengi
+    var renk = Model switch
+    {
+        "Açık" => "bg-secondary",
+        "Atandı" => "bg-info text-dark",
+        "İşlemde" => "bg-warning text-dark",
+        "Bilgi Bekleniyor" => "bg-warning text-dark border border-dark",
+        "Kullanıcı Testinde" => "bg-info text-dark border border-dark",
+        "Tamamlandı" => "bg-success",
+        "İptal Edildi" => "bg-dark",
+        "Düşük" => "bg-light text-dark border",
+        "Orta" => "bg-primary",
+        "Yüksek" => "bg-danger",
+        _ => "bg-secondary"
+    };
+}
+<span class="badge @renk">@Model</span>

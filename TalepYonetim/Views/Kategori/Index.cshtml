@@ -1,0 +1,103 @@
+@model List<TalepYonetim.Models.Kategoriler>
+@{
+    ViewData["Title"] = "Kategoriler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Kategoriler</h2>
+    <a asp-action="Ekle" class="btn btn-success">+ Yeni Kategori</a>
+</div>
+
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-success">@TempData["Mesaj"]</div>
+}
+
+<!-- AJAX sonucu buraya yazılacak -->
+<div id="ajaxMesaj"></div>
+
+@* AJAX isteğinde göndermek için güvenlik anahtarı (anti-forgery token) *@
+@Html.AntiForgeryToken()
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Kategori Adı</th>
+            <th>Talep Sayısı</th>
+            <th class="text-end">İşlemler</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var k in Model)
+        {
+            <tr id="satir-@k.KategoriId">
+                <td>@k.KategoriAdi</td>
+                <td>@k.Talepler.Count</td>
+                <td class="text-end">
+                    <a asp-action="Duzenle" asp-route-id="@k.KategoriId" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                    <button type="button" class="btn btn-sm btn-outline-danger sil-btn"
+                            data-id="@k.KategoriId" data-ad="@k.KategoriAdi"
+                            data-bs-toggle="modal" data-bs-target="#silModal">
+                        Sil
+                    </button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Silme onayı için Bootstrap modal -->
+<div class="modal fade" id="silModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Silme Onayı</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <strong id="silinecekAd"></strong> kategorisini silmek istediğinize emin misiniz?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="button" class="btn btn-danger" id="silOnay">Sil</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let silinecekId = 0;
+
+        // Sil butonuna basılınca hangi kategorinin silineceğini data-id'den alıp saklıyoruz
+        $(".sil-btn").click(function () {
+            silinecekId = $(this).data("id");
+            $("#silinecekAd").text($(this).data("ad"));
+        });
+
+        // Modaldaki "Sil" onaylanınca AJAX ile sunucuya POST isteği gönderiyoruz
+        $("#silOnay").click(function () {
+            $.ajax({
+                url: "/Kategori/Sil",
+                type: "POST",
+                data: {
+                    id: silinecekId,
+                    __RequestVerificationToken: $("input[name='__RequestVerificationToken']").val()
+                },
+                success: function (sonuc) {
+                    bootstrap.Modal.getInstance(document.getElementById("silModal")).hide();
+
+                    if (sonuc.basarili) {
+                        $("#satir-" + silinecekId).fadeOut();   // sayfa yenilenmeden satırı kaldır
+                        $("#ajaxMesaj").html('<div class="alert alert-success">' + sonuc.mesaj + '</div>');
+                    } else {
+                        $("#ajaxMesaj").html('<div class="alert alert-danger">' + sonuc.mesaj + '</div>');
+                    }
+                },
+                error: function () {
+                    $("#ajaxMesaj").html('<div class="alert alert-danger">Sunucuya ulaşılamadı.</div>');
+                }
+            });
+        });
+    </script>
+}

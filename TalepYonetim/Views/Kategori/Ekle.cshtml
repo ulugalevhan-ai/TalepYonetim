@@ -1,0 +1,15 @@
+@{
+    ViewData["Title"] = "Yeni Kategori";
+}
+
+<h2>Yeni Kategori</h2>
+
+<form asp-action="Ekle" method="post" class="col-md-6">
+    <div class="mb-3">
+        <label for="kategoriAdi" class="form-label">Kategori Adı</label>
+        <input type="text" id="kategoriAdi" name="kategoriAdi" class="form-control" value="@ViewData["KategoriAdi"]" maxlength="50" />
+        @Html.ValidationMessage("kategoriAdi", null, new { @class = "text-danger" })
+    </div>
+    <button type="submit" class="btn btn-success">Kaydet</button>
+    <a asp-action="Index" class="btn btn-secondary">Geri</a>
+</form>
